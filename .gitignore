@@ -1,0 +1,27 @@
+# Maven and Java build output
+target/
+build/
+.gradle/
+*.class
+
+# IDE metadata
+.idea/
+.vscode/
+*.iml
+.project
+.classpath
+.settings/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.swp
+*~
+
+# Local environment and tool files
+.env
+.env.*
+
+# OS metadata
+.DS_Store
+Thumbs.db

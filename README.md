@@ -1,211 +1,150 @@
 # Jash
 
-> A lightweight Unix-like shell written in Java.
-
-## Project Banner
-
-![Java](https://img.shields.io/badge/Java-17%2B-blue)
-![Status](https://img.shields.io/badge/Status-In%20Progress-orange)
-![License](https://img.shields.io/badge/License-MIT-green)
-
-## Introduction
-
-Jash is a shell implementation written entirely in Java to explore how command interpreters work internally. The project focuses on building a shell from the ground up, starting with a small but functional command loop and expanding toward a richer interactive environment.
-
-The current implementation covers core interactive behavior, builtin commands, executable lookup through `PATH`, and directory navigation. The project is intentionally small in scope today and grows incrementally as new shell features are added.
+Jash is a small Unix-like shell written in Java. It provides an interactive command-line interface, shell builtins, external command execution, pipelines, redirection, background jobs, history, variables, and programmable completion in a compact implementation.
 
 ## Features
 
-- Interactive REPL
-- Shell prompt (`$`)
-- Builtin commands: `echo`, `pwd`, `cd`, `type`, `exit`
-- External executable execution through the `PATH` environment variable
-- Working directory management
-- Relative and absolute directory navigation
-- Home directory expansion with `~`
-- Canonical path resolution
-- Executable file detection
-- Process execution via Java `ProcessBuilder`
-- Error handling for invalid commands and missing directories
+- Interactive command-line interface with a `$` prompt, powered by JLine 3.
+- Builtin and external command execution.
+- External executable lookup through `PATH` and process execution with `ProcessBuilder`.
+- Directory navigation with `cd`, including relative paths, absolute paths, and `~` expansion.
+- Command and executable completion with tab completion.
+- Filename and path completion relative to the current directory.
+- Partial completion using the longest common prefix of matching commands or files.
+- Multiple-match completion that lists candidates after a repeated tab press.
+- Programmable completion with `complete -C`; completion commands receive the command name, current word, and previous word, along with `COMP_LINE` and `COMP_POINT`.
+- Quoting and escaping with single quotes, double quotes, and backslashes.
+- Output and error redirection with `>`, `1>`, `2>`, `>>`, `1>>`, and `2>>`.
+- Multi-command pipelines with `|`, including builtin commands inside pipelines.
+- Background commands and pipelines with a trailing `&`.
+- Job listing with `jobs` and completion notifications before the next prompt.
+- In-session command history with JLine navigation and the `history` builtin.
+- History expansion with `!!` and `!N`.
+- History file loading, writing, appending, and persistence through `HISTFILE`.
+- Shell variables declared with `declare` and expanded with `$VAR` or `${VAR}` outside single quotes.
+- Canonical path resolution and executable validation for command lookup.
 
-## Current Implementation
+## Builtins
 
-The current codebase includes the following implemented behavior:
+- `echo` - Print its arguments.
+- `exit` - Save configured history and exit the shell.
+- `type` - Report whether a command is a builtin or show the executable found on `PATH`.
+- `pwd` - Print the current working directory.
+- `cd` - Change the current working directory.
+- `declare` - Create, update, and display shell variables.
+- `jobs` - List tracked background jobs and their status.
+- `history` - Display, clear, read, write, or append command history.
+- `complete` - Register, remove, and display programmable completion specifications.
 
-- Interactive command loop with a visible shell prompt
-- Builtin command dispatch for `echo`, `pwd`, `cd`, `type`, and `exit`
-- Lookup and execution of external programs found on `PATH`
-- Directory changes using relative paths, absolute paths, and `~`
-- Canonical filesystem resolution for stable path handling
-- Detection of executable files before launch
-- Graceful error messages for unsupported commands and invalid locations
+## Usage
 
-## Architecture
+### Requirements
 
-Jash currently relies on a small set of standard Java building blocks:
+- JDK 21 or newer.
+- Maven 3.9 or newer.
+- A Unix-like environment with external commands available on `PATH`.
 
-- Java File API for path and filesystem operations
-- Java `ProcessBuilder` for starting external programs
-- Environment variables for command resolution and shell state
-- `PATH` lookup for locating executables
-- A `Scanner`-based input loop for reading interactive commands
-- Canonical filesystem resolution to normalize directory navigation
+JLine 3.26.3 is declared in `pom.xml` and is downloaded automatically by Maven. JAR files do not need to be committed to the repository.
 
-## Example Terminal Session
+On Ubuntu or Debian, install the prerequisites with:
+
+```bash
+sudo apt update
+sudo apt install openjdk-21-jdk maven
+```
+
+### Build and run
+
+From the project root:
+
+```bash
+mvn clean compile
+mvn exec:java
+```
+
+Exit with:
+
+```text
+exit
+```
+
+### Shell examples
 
 ```text
 $ pwd
-/home/jash
-$ echo Hello
-Hello
-$ type java
-java is /usr/bin/java
-$ cd ..
-$ ls
-README.md  Main.java
-$ exit
+/path/to/Java-shell
+$ echo hello
+hello
+$ cd /tmp
+$ type echo
+echo is a shell builtin
+$ echo hello | wc -c
+6
+$ sleep 5 &
+[1] 12345
+$ jobs
+[1]+  Running                sleep 5 &
+$ history
 ```
+
+Variables and expansion:
+
+```text
+$ declare NAME=Jash
+$ echo $NAME
+Jash
+$ echo "Hello ${NAME}"
+Hello Jash
+```
+
+Redirection and append redirection:
+
+```text
+$ echo first > output.txt
+$ echo second >> output.txt
+$ cat output.txt
+first
+second
+$ command-that-does-not-exist 2> errors.txt
+```
+
+History persistence can be enabled with `HISTFILE`:
+
+```bash
+HISTFILE="$PWD/.jash_history" mvn exec:java
+```
+
+History commands include `history N`, `history -c`, `history -r FILE`, `history -w FILE`, and `history -a FILE`. Previous commands can also be recalled with `!!` and `!N`.
+
+### Completion
+
+Builtin names, executables on `PATH`, and filenames can be completed with Tab. A partial match is extended to its common prefix; repeated Tab lists multiple candidates. Programmable completion can be registered as follows:
+
+```text
+$ complete -C my-completer my-command
+$ my-command <Tab>
+```
+
+The configured completion program is invoked with the command name, current word, and previous word as positional arguments. Jash also provides `COMP_LINE` and `COMP_POINT` in its environment.
 
 ## Project Structure
 
-The repository is intentionally small at this stage:
-
 ```text
 .
+├── Main.java
+├── pom.xml
 ├── README.md
-└── Main.java
+└── .gitignore
 ```
 
-## Installation
+`Main.java` contains the shell implementation. `pom.xml` declares the JLine dependency and Maven build/run plugins.
 
-1. Install a recent Java runtime and compiler. Java 17 or newer is recommended.
-2. Clone the repository.
-3. Open a terminal in the repository root.
+## Limitations
 
-No additional dependencies are required beyond the standard Java toolchain.
-
-## Running the Project
-
-Compile and run the shell from the repository root:
-
-```bash
-javac Main.java
-java Main
-```
-
-After launch, Jash starts an interactive prompt and accepts commands until you exit the session.
-
-## Roadmap
-
-### Core Shell
-
-- [x] Print a prompt
-- [x] Handle invalid commands
-- [x] Implement a REPL
-- [x] Implement exit
-- [x] Implement echo
-- [x] Implement type
-- [x] Locate executable files
-- [x] Run external programs
-
-### Navigation
-
-- [x] pwd builtin
-- [x] cd (absolute paths)
-- [x] cd (relative paths)
-- [x] cd (home directory)
-
-### Quoting
-
-- [ ] Single quotes
-- [ ] Double quotes
-- [ ] Backslash escaping
-- [ ] Execute quoted executables
-
-### Redirection
-
-- [ ] Redirect stdout
-- [ ] Redirect stderr
-- [ ] Append stdout
-- [ ] Append stderr
-
-### Command Completion
-
-- [ ] Builtin completion
-- [ ] Executable completion
-- [ ] Partial completion
-- [ ] Filename completion
-- [ ] Nested completion
-- [ ] Multiple matches
-
-### Programmable Completion
-
-- [ ] Register completions
-- [ ] Unregister completions
-- [ ] Completion candidates
-- [ ] Longest common prefix
-
-### Background Jobs
-
-- [ ] jobs builtin
-- [ ] Run background jobs
-- [ ] Job management
-- [ ] Job cleanup
-
-### Pipelines
-
-- [ ] Two-command pipelines
-- [ ] Builtin pipelines
-- [ ] Multi-command pipelines
-
-### History
-
-- [ ] history builtin
-- [ ] Arrow navigation
-- [ ] Execute previous commands
-
-### History Persistence
-
-- [ ] Read history file
-- [ ] Write history file
-- [ ] Append history
-- [ ] Startup loading
-- [ ] Exit saving
-
-### Parameter Expansion
-
-- [ ] declare builtin
-- [ ] Shell variables
-- [ ] Variable expansion
-- [ ] Brace expansion
-
-## Design Decisions
-
-Jash is designed to stay small and understandable while the shell is being built out feature by feature. The implementation favors straightforward Java standard library APIs over abstractions that would hide the mechanics of command parsing, path resolution, or process execution.
-
-A few practical choices shape the current design:
-
-- Builtins are handled explicitly so shell behavior stays easy to trace
-- External commands are resolved through `PATH` rather than hard-coded locations
-- Directory handling uses canonical resolution to keep navigation consistent
-- The shell stays interactive-first, with a simple REPL as the core execution model
-
-## Learning Objectives
-
-This project is intended to help answer questions such as:
-
-- How does a shell read and interpret commands?
-- How are builtin commands different from external executables?
-- How do command lookup and process execution work together?
-- How does directory navigation affect shell state?
-- What additional machinery is needed for quoting, redirection, history, and completion?
-
-## Future Improvements
-
-Planned work will expand Jash toward a more capable shell while keeping the implementation incremental and readable. The main areas on the roadmap are quoting, redirection, completion, background jobs, pipelines, history, and parameter expansion.
-
-As the project evolves, the goal is to add each feature carefully and keep the behavior well documented with focused examples and tests.
-
-## License
-
-This project is licensed under the MIT License.
+- Jash is not a full Bash or POSIX shell implementation.
+- The parser supports the implemented quoting, escaping, expansion, redirection, pipeline, and background forms but does not implement the complete shell grammar.
+- Job control is simplified: jobs are tracked by Java processes or threads, without full terminal ownership, signals, suspension, or foreground job control.
+- Pipelines collect each command's output in memory and run commands sequentially rather than using streaming operating-system pipes.
+- Programmable completion supports one registered command per target name and passes a limited completion context; it does not implement the full Bash completion system.
+- Parameter expansion is limited to variables created with `declare`; environment-variable expansion and advanced shell expansions are not implemented.
+- Advanced shell features such as command substitution, glob expansion, functions, scripting constructs, shell operators beyond those implemented, signal handling, and the broader set of Bash builtin options are absent.
