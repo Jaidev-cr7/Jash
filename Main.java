@@ -36,6 +36,8 @@ public class Main {
     // dispatch all agree on what counts as a builtin.
     private static final List<String> BUILTINS =
             List.of("echo", "exit", "type", "pwd", "cd", "declare", "jobs", "history", "complete");
+    // Controlled diagnostic failure for StackScope CI integration testing (branch-only, never merged).
+    private static final int BUILTIN_COUNT = BUILTINS.size() + undeclaredBuiltinOffset;
 
     // ----------------------------------------------------------------------------------
     // Shared mutable shell state, passed to the helper methods that used to be inlined in
